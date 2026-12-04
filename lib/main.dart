@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'engagement.dart';
+import 'ad_placements.dart';
 import 'arcade_audio.dart';
 import 'arcade_theme.dart';
 import 'game.dart';
@@ -18,28 +21,34 @@ void main() {
   runApp(const MyApp());
 }
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.enableAudio=true});
-  final bool enableAudio;
+  const MyApp({super.key, this.enableAudio=true,this.enableReviews=true,this.adProvider});
+  final bool enableAudio,enableReviews;
+  final AdPlacementProvider? adProvider;
   @override
   Widget build(BuildContext context)=>MaterialApp(
-    title:'SlapCards',debugShowCheckedModeBanner:false,
+    title:AppIdentity.name,debugShowCheckedModeBanner:false,
     theme:Arcade.theme,
     localizationsDelegates:GlobalMaterialLocalizations.delegates,
     supportedLocales:const [Locale('it'),Locale('en')],
-    home:SlapCardsHome(enableAudio:enableAudio),
+    home:SlapCardsHome(enableAudio:enableAudio,enableReviews:enableReviews,adProvider:adProvider),
   );
 }
 enum _Screen { home, setup, settings, rules, tutorial, game, result, stats, practice }
 enum _Preset { classic, doubles, custom }
 class SlapCardsHome extends StatefulWidget {
-  const SlapCardsHome({super.key,required this.enableAudio});
-  final bool enableAudio;
+  const SlapCardsHome({super.key,required this.enableAudio,required this.enableReviews,this.adProvider});
+  final bool enableAudio,enableReviews;
+  final AdPlacementProvider? adProvider;
   @override State<SlapCardsHome> createState()=>_SlapCardsHomeState();
 }
 class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserver {
   final rng=Random();
   late final ArcadeAudio audio;
   SharedPreferences? prefs;
+  ReviewService? reviews;
+  bool foreground=true,reviewing=false;
+  String versionLabel='';
+  Future<void> _saveQueue=Future.value();
   MatchController? match;
   _Screen screen=_Screen.home;
   _Screen settingsReturn=_Screen.home;
@@ -55,13 +64,20 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     audio=ArcadeAudio(available:widget.enableAudio);
-    _load();
+    unawaited(_load());
+    unawaited(_readVersion());
+  }
+  Future<void> _readVersion()async{
+    try{final info=await PackageInfo.fromPlatform();if(mounted)setState(()=>versionLabel='${info.version} (${info.buildNumber})');}catch(_){}
   }
   Future<void> _load() async {
     try {
       final p=await SharedPreferences.getInstance();
       if(!mounted)return;
       prefs=p;
+      reviews=ReviewService(p,enabled:widget.enableReviews);
+      await reviews!.initialize();
+      if(!mounted)return;
       sound=p.getBool('sound_enabled')??true;
       music=p.getBool('music_enabled')??true;
       haptics=p.getBool('arcade.haptics')??true;
@@ -84,10 +100,12 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       final savedPenalty=p.getString('arcade.penalty')??p.getString('bad_slap_penalty');
       penalty=BadSlapPenaltyType.values.firstWhere((r)=>r.name==savedPenalty||r.toString()==savedPenalty,
         orElse:()=>BadSlapPenaltyType.penalty_card);
-      wins=p.getInt('arcade.wins')??0;completed=p.getInt('arcade.completed')??0;
+      completed=max(0,p.getInt('arcade.completed')??0);
+      wins=(p.getInt('arcade.wins')??0).clamp(0,completed);
       localCompleted=p.getInt('arcade.localCompleted')??0;
       record=p.getInt('arcade.bestMs');
-      variant=p.getInt('arcade.cat')??0;
+      variant=(p.getInt('arcade.cat')??0).clamp(0,3);
+      quick=p.getBool('arcade.quick')??false;
     } catch (_) { /* Play with defaults if storage is unavailable. */ }
     if(!mounted)return;
     audio.sound=sound;audio.music=music;
@@ -96,19 +114,26 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
   }
   void _save(){
     final p=prefs;if(p==null)return;
-    unawaited(p.setBool('sound_enabled',sound));
-    unawaited(p.setBool('music_enabled',music));
-    unawaited(p.setBool('arcade.haptics',haptics));
-    unawaited(p.setBool('arcade.tutorial',learned));
-    unawaited(p.setString('arcade.difficulty',difficulty.name));
-    unawaited(p.setString('arcade.preset',preset.name));
-    unawaited(p.setString('arcade.penalty',penalty.name));
-    unawaited(p.setStringList('arcade.custom',customRules.map((r)=>r.name).toList()));
-    unawaited(p.setInt('arcade.cat',variant));
-    unawaited(p.setInt('arcade.wins',wins));
-    unawaited(p.setInt('arcade.completed',completed));
-    unawaited(p.setInt('arcade.localCompleted',localCompleted));
-    if(record!=null)unawaited(p.setInt('arcade.bestMs',record!));
+    final values=<String,Object>{
+      'sound_enabled':sound,'music_enabled':music,'arcade.haptics':haptics,
+      'arcade.tutorial':learned,'arcade.difficulty':difficulty.name,
+      'arcade.preset':preset.name,'arcade.penalty':penalty.name,
+      'arcade.custom':customRules.map((r)=>r.name).toList(),
+      'arcade.cat':variant,'arcade.quick':quick,'arcade.wins':wins,
+      'arcade.completed':completed,'arcade.localCompleted':localCompleted,
+      if(record!=null)'arcade.bestMs':record!,
+    };
+    _saveQueue=_saveQueue.then((_)async{
+      for(final entry in values.entries){
+        final value=entry.value;
+        try{
+          if(value is bool){await p.setBool(entry.key,value);}
+          else if(value is int){await p.setInt(entry.key,value);}
+          else if(value is String){await p.setString(entry.key,value);}
+          else if(value is List<String>){await p.setStringList(entry.key,value);}
+        }catch(_){/* Storage failure cannot interrupt a match. */}
+      }
+    });
   }
   GameRules _rules(){
     final r=GameRules();
@@ -177,9 +202,26 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     }
   }
   void _exitMatch(){
+    final completedMatch=match?.isEnded==true && screen==_Screen.result;
     match?.removeListener(_onMatch);match?.dispose();match=null;
     _navigate(_Screen.home);
+    if(completedMatch)unawaited(_reviewAfterMatch());
   }
+  bool get _safeForReview=>mounted&&foreground&&screen==_Screen.home&&match==null;
+  Future<void> _reviewAfterMatch()async{
+    if(reviews?.supported!=true)return;
+    await Future<void>.delayed(const Duration(milliseconds:600));
+    if(!_safeForReview||reviewing)return;
+    setState(()=>reviewing=true);
+    try{await reviews!.maybeRequest(completed:completed+localCompleted,stillSafe:()=>_safeForReview);}
+    finally{if(mounted)setState(()=>reviewing=false);}
+  }
+  Future<void> _rateApp()async{
+    if(await reviews?.openListing()==true)return;
+    try{await launchUrl(Uri.parse('https://apps.apple.com/app/id${AppIdentity.storeId}?action=write-review'),mode:LaunchMode.externalApplication);}catch(_){}
+  }
+  Widget _adSlot(AdPlacement placement)=>SafeAdSlot(placement:placement,provider:widget.adProvider,
+    tutorialComplete:learned,completed:completed+localCompleted,foreground:foreground,reviewing:reviewing);
   Future<void> _confirmExit({bool restart=false})async{
     final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title:Text(restart?tr(c,'Ricominciare?','Restart?'):tr(c,'Uscire dalla partita?','Leave match?')),
@@ -191,7 +233,8 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     if(restart){_start();}else{_exitMatch();}
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
-    final foreground=state==AppLifecycleState.resumed;
+    final active=state==AppLifecycleState.resumed;
+    if(mounted)setState(()=>foreground=active);
     audio.setForeground(foreground);
     if(!foreground&&screen==_Screen.game)match?.pause();
   }
@@ -270,6 +313,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
         label:Text(t('Allenamento riflessi','Reflex practice'))),
       TextButton(onPressed:(){settingsReturn=_Screen.home;_navigate(_Screen.rules);},
         child:Text(t('Regole e varianti','Rules & variants'))),
+      _adSlot(AdPlacement.homeFooter),
     ]))));
   Widget _setup()=>_page(local?t('Due giocatori','Two players'):t('Scegli difficoltà','Choose difficulty'),[
     if(!local) ...[
@@ -372,8 +416,10 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       'SlapCards derives from Egyptian Mouse Pounce (GPLv3). The new table cards and cats are drawn in Flutter. Credits and source are in the repository.'),
       style:const TextStyle(color:Arcade.muted)),
     TextButton.icon(icon:const Icon(Icons.code),label:Text(t('Codice sorgente e crediti','Source code and credits')),
-      onPressed:()async{try{await launchUrl(Uri.parse('https://github.com/eliazv/MousePounce'));}catch(_){}}),
-    TextButton(onPressed:()=>showLicensePage(context:context,applicationName:'SlapCards'),
+      onPressed:()async{try{await launchUrl(Uri.parse(AppIdentity.repository));}catch(_){}}),
+    TextButton.icon(icon:const Icon(Icons.star_outline_rounded),label:Text(t('Valuta SlapCards','Rate SlapCards')),onPressed:_rateApp),
+    if(versionLabel.isNotEmpty)Text('${t('Versione','Version')} $versionLabel',textAlign:TextAlign.center,style:const TextStyle(color:Arcade.muted)),
+    TextButton(onPressed:()=>showLicensePage(context:context,applicationName:AppIdentity.name),
       child:Text(t('Licenze software','Software licenses'))),
   ]);
   Widget _pause()=>GamePanel(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -440,6 +486,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       ArcadeButton(label:t('Rigioca','Rematch'),icon:Icons.replay_rounded,onPressed:_start),
       ArcadeButton(label:t('Cambia opzioni','Change options'),color:Arcade.felt,onPressed:()=>_navigate(_Screen.setup)),
       TextButton(onPressed:_exitMatch,child:Text(t('Torna al menu','Main menu'))),
+      if(!m.local)_adSlot(AdPlacement.resultFooter),
     ],back:false);
   }
   Widget _stat(String name,String value)=>Row(children:[Expanded(child:Text(name)),
