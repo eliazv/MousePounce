@@ -1,0 +1,129 @@
+// Opt-in store-only entry point. Copy to lib/admob_main.dart via the setup tool.
+// The default app has no Google Ads dependency and does not request ads.
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'ad_placements.dart';
+import 'arcade_theme.dart';
+import 'main.dart' as app;
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const _AdsBootstrap());
+}
+
+class _AdsBootstrap extends StatefulWidget {
+  const _AdsBootstrap();
+  @override State<_AdsBootstrap> createState()=>_AdsBootstrapState();
+}
+class _AdsBootstrapState extends State<_AdsBootstrap> {
+  final provider=GoogleBannerProvider();
+  bool ready=false;
+  @override void initState(){
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_)async{
+      await provider.prepare();
+      if(mounted)setState(()=>ready=true);
+    });
+  }
+  @override void dispose(){provider.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>ready?
+    app.MyApp(adProvider:provider):MaterialApp(theme:Arcade.theme,
+      home:const Scaffold(body:Center(child:CircularProgressIndicator())));
+}
+
+class GoogleBannerProvider extends ChangeNotifier implements AdPlacementProvider {
+  bool _ready=false,_privacyRequired=false,_disposed=false;
+  int _revision=0;
+  bool get supported=>!kIsWeb&&(defaultTargetPlatform==TargetPlatform.android||
+    defaultTargetPlatform==TargetPlatform.iOS);
+  bool get _enabled=>supported&&(kDebugMode||const bool.fromEnvironment('SLAPCARDS_ADS'));
+  bool get _ios=>defaultTargetPlatform==TargetPlatform.iOS;
+  String? _unit(AdPlacement placement){
+    if(kDebugMode)return _ios?'ca-app-pub-3940256099942544/2435281174':
+      'ca-app-pub-3940256099942544/9214589741';
+    final value=_ios
+      ? (placement==AdPlacement.homeFooter?const String.fromEnvironment('ADMOB_IOS_HOME'):const String.fromEnvironment('ADMOB_IOS_RESULT'))
+      : (placement==AdPlacement.homeFooter?const String.fromEnvironment('ADMOB_ANDROID_HOME'):const String.fromEnvironment('ADMOB_ANDROID_RESULT'));
+    if(!RegExp(r'^ca-app-pub-\d{16}/\d{10}$').hasMatch(value)||
+      value.startsWith('ca-app-pub-3940256099942544/'))return null;
+    return value;
+  }
+  Future<void> prepare()async{
+    if(!_enabled||(_unit(AdPlacement.homeFooter)==null&&_unit(AdPlacement.resultFooter)==null))return;
+    try{
+      final info=Completer<bool>();
+      ConsentInformation.instance.requestConsentInfoUpdate(ConsentRequestParameters(),
+        (){if(!info.isCompleted)info.complete(true);},
+        (_){if(!info.isCompleted)info.complete(false);});
+      // An offline launch stays ad-free. A late info callback cannot present a form.
+      if(!await info.future.timeout(const Duration(seconds:6),onTimeout:()=>false)||_disposed)return;
+      final form=Completer<bool>();
+      ConsentForm.loadAndShowConsentFormIfRequired((error){
+        if(!form.isCompleted)form.complete(error==null);
+      });
+      if(!await form.future||_disposed)return;
+      await _refresh();
+    }catch(_){/* Fail closed: no ads, never block normal gameplay on failure. */}
+  }
+  Future<void> _refresh()async{
+    _ready=false;
+    _revision++;
+    if(!_disposed)notifyListeners();
+    try{
+      _privacyRequired=await ConsentInformation.instance.getPrivacyOptionsRequirementStatus()==
+        PrivacyOptionsRequirementStatus.required;
+      if(await ConsentInformation.instance.canRequestAds()&&!_disposed){
+        await MobileAds.instance.initialize().timeout(const Duration(seconds:8));
+        if(!_disposed)_ready=true;
+      }
+    }catch(_){_ready=false;}
+    if(!_disposed)notifyListeners();
+  }
+  @override Widget? banner(BuildContext context,AdPlacement placement){
+    final id=_unit(placement);
+    if(!_enabled||id==null)return null;
+    return AnimatedBuilder(animation:this,builder:(context,_)=>_ready?
+      _GoogleBanner(key:ValueKey('$id-$_revision'),id:id):const SizedBox.shrink());
+  }
+  @override Widget privacyOptions(BuildContext context)=>AnimatedBuilder(animation:this,
+    builder:(context,_)=>_privacyRequired?TextButton.icon(
+      icon:const Icon(Icons.privacy_tip_outlined),
+      label:Text(Localizations.localeOf(context).languageCode=='it'?'Privacy pubblicitaria':'Advertising privacy'),
+      onPressed:(){
+        _ready=false;_revision++;notifyListeners();
+        ConsentForm.showPrivacyOptionsForm((error){if(!_disposed&&error==null){unawaited(_refresh());}});
+      }):const SizedBox.shrink());
+  @override void dispose(){_disposed=true;super.dispose();}
+}
+
+class _GoogleBanner extends StatefulWidget {
+  const _GoogleBanner({super.key,required this.id});
+  final String id;
+  @override State<_GoogleBanner> createState()=>_GoogleBannerState();
+}
+class _GoogleBannerState extends State<_GoogleBanner>{
+  BannerAd? _ad;
+  bool loaded=false;
+  @override void initState(){super.initState();unawaited(_load());}
+  Future<void> _load()async{
+    try{
+      final ad=BannerAd(adUnitId:widget.id,size:AdSize.banner,
+        request:const AdRequest(nonPersonalizedAds:true),
+        listener:BannerAdListener(
+          onAdLoaded:(ad){if(mounted&&identical(ad,_ad))setState(()=>loaded=true);},
+          onAdFailedToLoad:(ad,error){if(mounted&&identical(ad,_ad)){_ad=null;unawaited(ad.dispose());setState(()=>loaded=false);}},
+        ));
+      _ad=ad;
+      await ad.load();
+    }catch(_){
+      final ad=_ad;_ad=null;
+      if(ad!=null)unawaited(ad.dispose());
+      if(mounted)setState(()=>loaded=false);
+    }
+  }
+  @override Widget build(BuildContext context)=>loaded&&_ad!=null?
+    LoadedAdFrame(child:SizedBox(width:320,height:50,child:AdWidget(ad:_ad!))):const SizedBox.shrink();
+  @override void dispose(){final ad=_ad;_ad=null;if(ad!=null)unawaited(ad.dispose());super.dispose();}
+}
