@@ -19,7 +19,7 @@ class MatchBoard extends StatelessWidget {
     const SingleActivator(LogicalKeyboardKey.keyS):()=>match.slap(0),
     const SingleActivator(LogicalKeyboardKey.keyK):(){if(match.local)match.play(1);},
     const SingleActivator(LogicalKeyboardKey.keyL):(){if(match.local)match.slap(1);},
-    const SingleActivator(LogicalKeyboardKey.escape):()=>match.paused?match.resume():onPause(),
+    const SingleActivator(LogicalKeyboardKey.escape):(){if(match.paused){match.resume();}else{onPause();}},
   },child:Focus(autofocus:true,child:ListenableBuilder(
     listenable: match,
     builder: (context, _) => LayoutBuilder(builder: (context, c) {

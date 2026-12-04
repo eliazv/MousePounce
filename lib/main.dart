@@ -11,6 +11,7 @@ import 'game.dart';
 import 'match_board.dart';
 import 'match_controller.dart';
 import 'tutorial_page.dart';
+import 'practice_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,7 @@ class MyApp extends StatelessWidget {
     home:SlapCardsHome(enableAudio:enableAudio),
   );
 }
-enum _Screen { home, setup, settings, rules, tutorial, game, result, stats }
+enum _Screen { home, setup, settings, rules, tutorial, game, result, stats, practice }
 enum _Preset { classic, doubles, custom }
 class SlapCardsHome extends StatefulWidget {
   const SlapCardsHome({super.key,required this.enableAudio});
@@ -215,6 +216,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       switch(screen){
         _Screen.home=>_home(),_Screen.setup=>_setup(),_Screen.settings=>_settings(),
         _Screen.rules=>_rulesPage(),_Screen.tutorial=>TutorialPage(onDone:_finishTutorial),
+        _Screen.practice=>PracticePage(onExit:()=>_navigate(_Screen.home)),
         _Screen.game=>MatchBoard(match:match!,catVariant:variant,onPause:()=>match?.pause(),
           pausePanel:_pause()),_Screen.result=>_result(),_Screen.stats=>_stats(),
       };
@@ -264,6 +266,8 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       const SizedBox(height:6),
       TextButton.icon(onPressed:(){tutorialReturn=_Screen.home;_navigate(_Screen.tutorial);},
         icon:const Icon(Icons.school_outlined),label:Text(t('Come si gioca','How to play'))),
+      TextButton.icon(onPressed:()=>_navigate(_Screen.practice),icon:const Icon(Icons.bolt_rounded),
+        label:Text(t('Allenamento riflessi','Reflex practice'))),
       TextButton(onPressed:(){settingsReturn=_Screen.home;_navigate(_Screen.rules);},
         child:Text(t('Regole e varianti','Rules & variants'))),
     ]))));

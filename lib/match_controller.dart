@@ -200,7 +200,7 @@ class MatchController extends ChangeNotifier {
   }
   void _ready() {
     phase = MatchPhase.ready;
-    mood = CatMood.idle;
+    if (event == MatchEvent.card) mood = CatMood.idle;
     notifyListeners();
     _schedulePlay();
   }

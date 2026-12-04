@@ -61,10 +61,11 @@ class _ArcadeButtonState extends State<ArcadeButton> {
       onPointerCancel: (_) => setState(() => pressed = false),
       child: AnimatedContainer(
         duration: duration, curve: Curves.easeOut,
-        padding: EdgeInsets.only(bottom: pressed && active ? 1 : 5),
+        padding: const EdgeInsets.only(bottom: 5),
         decoration: BoxDecoration(color: Color.lerp(color, Colors.black, .32),
           borderRadius: BorderRadius.circular(17)),
-        child: AnimatedScale(scale: pressed && active ? .98 : 1,
+        child: AnimatedSlide(offset: pressed && active ? const Offset(0,.065) : Offset.zero,
+          duration:duration,child:AnimatedScale(scale: pressed && active ? .98 : 1,
           duration: duration,
           child: Material(color: color, borderRadius: BorderRadius.circular(16),
             child: InkWell(onTap: widget.immediate ? null : widget.onPressed,
@@ -86,7 +87,7 @@ class _ArcadeButtonState extends State<ArcadeButton> {
             ),
           ),
         ),
-      ),
+      )),
     ));
   }
 }

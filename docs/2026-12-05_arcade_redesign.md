@@ -13,6 +13,7 @@ Branch: `feat/slapcards-arcade-redesign`, based on master commit `a89c52bcd2a96a
 - [x] Responsive portrait/landscape layout, keyboard bindings (space/S for player 1, K/L for player 2, Escape pause/resume), touch on pointer-down for slap and separate local controls.
 - [x] Six interactive deterministic tutorial exercises, accessible from home and first game, visual rules examples; classic/doubles/custom presets and legacy preferences migration.
 - [x] End screen with correct/incorrect slaps, best reaction and duration, rematch; local stats and CPU record, no network/analytics/ads added.
+- [x] Optional reflex practice: 12 offline random double/sandwich/non-match exercises using classic domain validation, with correct decisions, median correct slap time and a local clean-drill record.
 - [x] Audio initialization, playback intent, music toggle, background pause/dispose and haptic setting, uses existing place/tap/deck_redraw/win/lofi assets.
 - [x] Italian/English app UI (inline translations with Flutter localizations), brand updated, source/credits and license links, release signing changed to production config for std flavor; old unused widgets and redundant dependencies removed, historical asset files preserved in repo.
 - [x] New regression tests for card conservation, empty-hand cases, timers/disposal, simultaneous slaps, CPU penalties and UI flow; corrected an inconsistent existing sum-ten test fixture.
@@ -49,5 +50,5 @@ Check on real devices: 320px portrait, typical phone, landscape, iPad, local mul
 ## Deferred / partial from original audit
 
 - No device-based profiling or golden screenshots yet; no measured latency or frame-time claims.
-- The six-step tutorial is a guided exercise, not a fully playable standalone training mode with timing records. A dedicated scored reflex mode, cosmetics/progression beyond cat choice, persistent mid-match save/resume, detailed analytics, ARB extraction and store updates remain follow-up work.
+- The tutorial is a guided exercise; separate scored reflex practice is implemented. Cosmetics/progression beyond cat choice, persistent mid-match save/resume, detailed analytics, ARB extraction and store updates remain follow-up work.
 - No signed release or publication, no merge into master. Store screenshots/icon assets unchanged; the in-app home and mascots were redesigned. The iOS/Android native toolchain changes are limited to Android release signing; validate SDK migrations separately.
