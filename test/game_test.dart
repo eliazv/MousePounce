@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slapcards/game.dart';
 
@@ -16,6 +17,28 @@ List<PlayingCard> cards(String cardStr) {
 }
 
 void main() {
+  test('seeded games conserve 52 unique cards across actions', () {
+    for (var seed=0;seed<100;seed++) {
+      final rng=Random(seed);
+      final game=Game(rng:rng);
+      game.rules.setVariationEnabled(RuleVariation.slap_on_sandwich,true);
+      for(var i=0;i<600 && game.gameWinner()==null;i++) {
+        final winner=game.challengeChanceWinner;
+        if(game.canSlapPile() && rng.nextBool()) {
+          game.movePileToPlayer(rng.nextInt(2));
+        } else if(winner!=null) {
+          game.movePileToPlayer(winner);
+        } else if(game.canPlayCard(game.currentPlayerIndex)) {
+          game.playCard();
+        } else {
+          fail('No legal action, seed $seed, move $i');
+        }
+        final all=[...game.playerCards.expand((h)=>h),...game.pileCards.map((p)=>p.card)];
+        expect(all.length,52);
+        expect(all.map((c)=>c.asciiString()).toSet().length,52);
+      }
+    }
+  });
   test('last cards in the pile resolve without attempting to play empty hands', () {
     final game = Game();
     game.playerCards = [cards('2C'), cards('3D')];

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'arcade_audio.dart';
 import 'arcade_theme.dart';
 import 'game.dart';
@@ -366,6 +367,10 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     Text(t('SlapCards deriva da Egyptian Mouse Pounce (GPLv3). Carte e gatti del nuovo tavolo sono disegnati in Flutter. Crediti e codice sorgente nel repository.',
       'SlapCards derives from Egyptian Mouse Pounce (GPLv3). The new table cards and cats are drawn in Flutter. Credits and source are in the repository.'),
       style:const TextStyle(color:Arcade.muted)),
+    TextButton.icon(icon:const Icon(Icons.code),label:Text(t('Codice sorgente e crediti','Source code and credits')),
+      onPressed:()async{try{await launchUrl(Uri.parse('https://github.com/eliazv/MousePounce'));}catch(_){}}),
+    TextButton(onPressed:()=>showLicensePage(context:context,applicationName:'SlapCards'),
+      child:Text(t('Licenze software','Software licenses'))),
   ]);
   Widget _pause()=>GamePanel(child:Column(mainAxisSize:MainAxisSize.min,children:[
     const Icon(Icons.pause_circle_outline_rounded,color:Arcade.gold,size:46),
@@ -420,7 +425,8 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       Center(child:Text(m.local?t('Vince il giocatore ${m.winner!+1}!','Player ${m.winner!+1} wins!'):
         won?t('Hai vinto!','You won!'):t('Hai perso!','You lost!'),
         style:Theme.of(context).textTheme.headlineLarge)),
-      Center(child:Text(t('${m.deckSize} carte conquistate','${m.deckSize} cards won'),style:const TextStyle(color:Arcade.gold))),
+      Center(child:Text(m.local||m.winner==0?t('${m.deckSize} carte conquistate','${m.deckSize} cards won'):
+        t('Il gatto ha conquistato ${m.deckSize} carte','The cat won all ${m.deckSize} cards'),style:const TextStyle(color:Arcade.gold))),
       GamePanel(child:Column(children:[
         _stat(t('Schiaffi corretti','Correct slaps'),'${m.correct[p]}'),
         const Divider(),_stat(t('Errori','Mistakes'),'${m.wrong[p]}'),

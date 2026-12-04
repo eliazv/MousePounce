@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'arcade_theme.dart';
 import 'game.dart';
 import 'match_controller.dart';
@@ -13,7 +14,13 @@ class MatchBoard extends StatelessWidget {
   final int catVariant;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => CallbackShortcuts(bindings:{
+    const SingleActivator(LogicalKeyboardKey.space):()=>match.play(0),
+    const SingleActivator(LogicalKeyboardKey.keyS):()=>match.slap(0),
+    const SingleActivator(LogicalKeyboardKey.keyK):(){if(match.local)match.play(1);},
+    const SingleActivator(LogicalKeyboardKey.keyL):(){if(match.local)match.slap(1);},
+    const SingleActivator(LogicalKeyboardKey.escape):()=>match.paused?match.resume():onPause(),
+  },child:Focus(autofocus:true,child:ListenableBuilder(
     listenable: match,
     builder: (context, _) => LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth > c.maxHeight * 1.25;
@@ -58,7 +65,7 @@ class MatchBoard extends StatelessWidget {
           ))))),
       ]);
     }),
-  );
+  )));
 }
 
 String difficultyLabel(BuildContext c,Difficulty d) => switch(d) {
@@ -81,7 +88,7 @@ class _PlayerZone extends StatelessWidget {
     final name=cpu ? ['Milo','Nori','Pepe','Moka'][catVariant%4] :
       match.local ? tr(context,'Giocatore ${player+1}','Player ${player+1}') : tr(context,'Tu','You');
     final count=game.playerCards[player].length;
-    return AnimatedContainer(duration:const Duration(milliseconds:120),
+    return AnimatedContainer(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:120),
       padding:EdgeInsets.all(compact?7:10),
       decoration:BoxDecoration(
         color:Arcade.surface,borderRadius:BorderRadius.circular(18),
@@ -104,7 +111,7 @@ class _PlayerZone extends StatelessWidget {
           const SizedBox(width:4),
           Semantics(label:tr(context,'$count carte','$count cards'),child:Column(children:[
             TweenAnimationBuilder<int>(tween:IntTween(end:count),
-              duration:const Duration(milliseconds:180),
+              duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
               builder:(_,value,__)=>Text('$value',style:const TextStyle(fontSize:25,
                 height:1,fontWeight:FontWeight.w900,color:Arcade.cream))),
             Text(tr(context,'carte','cards'),style:const TextStyle(fontSize:11,color:Arcade.muted)),

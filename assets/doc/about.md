@@ -56,7 +56,7 @@ Selecting "Preferences" from the main menu allows you to play with optional rule
 ## License
 
 This application is released under the GNU General Public License, version 3. Source code is
-available [here](https://github.com/dozingcat/MousePounce).
+available in the [SlapCards fork](https://github.com/eliazv/MousePounce). The original project is [Egyptian Mouse Pounce](https://github.com/dozingcat/MousePounce).
 
 ## Credits
 
