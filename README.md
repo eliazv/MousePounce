@@ -6,7 +6,7 @@ Features: three difficulty levels, classic and quick decks, configurable rules, 
 
 ## Development
 
-- Use the Flutter SDK compatible with the project's platform configuration.
+- Use Flutter 3.50+ (the standalone Material UI package and UIScene are used); Java 17+ for Android.
 - Run `flutter pub get`, `dart format lib test`, `flutter analyze` and `flutter test`.
 - Android debug: `flutter run --flavor std`. Release: provide a local, untracked `android/key.properties` with production signing; `flutter build appbundle --flavor std`.
 - iOS: `flutter build ios --no-codesign` for a compile check; configure signing in Xcode for distribution.
@@ -16,6 +16,7 @@ Features: three difficulty levels, classic and quick decks, configurable rules, 
 
 - [Design and code audit](docs/2026-12-04_audit_game_design_ux_codice.md)
 - [Redesign implementation and verification](docs/2026-12-05_arcade_redesign.md)
+- [Release quality, native configuration, reviews and optional ads](docs/2026-12-05_release_quality_reviews_ads.md)
 
 ## License and credits
 
