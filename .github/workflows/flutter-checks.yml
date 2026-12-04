@@ -7,6 +7,9 @@ on:
       - feat/slapcards-arcade-redesign
 permissions:
   contents: read
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -21,3 +24,4 @@ jobs:
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
       - run: flutter build web
+      - run: python3 -c "import plistlib; [plistlib.load(open(p, 'rb')) for p in ['ios/Runner/Info.plist','ios/Runner/PrivacyInfo.xcprivacy','ios/Flutter/AppFrameworkInfo.plist']]"

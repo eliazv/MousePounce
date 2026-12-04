@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,7 +77,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       if(!mounted)return;
       prefs=p;
       reviews=ReviewService(p,enabled:widget.enableReviews);
-      await reviews!.initialize();
+      try{await reviews!.initialize();}catch(_){}
       if(!mounted)return;
       sound=p.getBool('sound_enabled')??true;
       music=p.getBool('music_enabled')??true;
@@ -101,10 +102,10 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       penalty=BadSlapPenaltyType.values.firstWhere((r)=>r.name==savedPenalty||r.toString()==savedPenalty,
         orElse:()=>BadSlapPenaltyType.penalty_card);
       completed=max(0,p.getInt('arcade.completed')??0);
-      wins=(p.getInt('arcade.wins')??0).clamp(0,completed);
-      localCompleted=p.getInt('arcade.localCompleted')??0;
+      wins=(p.getInt('arcade.wins')??0).clamp(0,completed).toInt();
+      localCompleted=max(0,p.getInt('arcade.localCompleted')??0);
       record=p.getInt('arcade.bestMs');
-      variant=(p.getInt('arcade.cat')??0).clamp(0,3);
+      variant=(p.getInt('arcade.cat')??0).clamp(0,3).toInt();
       quick=p.getBool('arcade.quick')??false;
     } catch (_) { /* Play with defaults if storage is unavailable. */ }
     if(!mounted)return;
@@ -171,7 +172,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     switch(m.event){
       case MatchEvent.card:
         audio.play('place');
-        if(haptics&&m.lastActor==0)unawaited(HapticFeedback.selectionClick());
+        if(haptics&&(m.local||m.lastActor==0))unawaited(HapticFeedback.selectionClick());
         break;
       case MatchEvent.slap:
         audio.play('tap');audio.play('deck_redraw');
@@ -218,7 +219,10 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
   }
   Future<void> _rateApp()async{
     if(await reviews?.openListing()==true)return;
-    try{await launchUrl(Uri.parse('https://apps.apple.com/app/id${AppIdentity.storeId}?action=write-review'),mode:LaunchMode.externalApplication);}catch(_){}
+    final url=!kIsWeb&&defaultTargetPlatform==TargetPlatform.android
+      ? 'https://play.google.com/store/apps/details?id=${AppIdentity.packageId}'
+      : 'https://apps.apple.com/app/id${AppIdentity.storeId}?action=write-review';
+    try{await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);}catch(_){}
   }
   Widget _adSlot(AdPlacement placement)=>SafeAdSlot(placement:placement,provider:widget.adProvider,
     tutorialComplete:learned,completed:completed+localCompleted,foreground:foreground,reviewing:reviewing);
@@ -397,7 +401,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
   Widget _audioControls()=>GamePanel(child:Column(children:[
     SwitchListTile(contentPadding:EdgeInsets.zero,secondary:const Icon(Icons.volume_up_rounded),
       title:Text(t('Suoni','Sound effects')),value:sound,
-      onChanged:(v){setState(()=>sound=v);audio.sound=v;_save();}),
+      onChanged:(v){setState(()=>sound=v);audio.setSound(v);_save();}),
     SwitchListTile(contentPadding:EdgeInsets.zero,secondary:const Icon(Icons.music_note_rounded),
       title:Text(t('Musica','Music')),value:music,
       onChanged:(v){setState(()=>music=v);audio.setMusic(v);_save();}),
@@ -417,6 +421,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       style:const TextStyle(color:Arcade.muted)),
     TextButton.icon(icon:const Icon(Icons.code),label:Text(t('Codice sorgente e crediti','Source code and credits')),
       onPressed:()async{try{await launchUrl(Uri.parse(AppIdentity.repository));}catch(_){}}),
+    if(widget.adProvider!=null)widget.adProvider!.privacyOptions(context),
     TextButton.icon(icon:const Icon(Icons.star_outline_rounded),label:Text(t('Valuta SlapCards','Rate SlapCards')),onPressed:_rateApp),
     if(versionLabel.isNotEmpty)Text('${t('Versione','Version')} $versionLabel',textAlign:TextAlign.center,style:const TextStyle(color:Arcade.muted)),
     TextButton(onPressed:()=>showLicensePage(context:context,applicationName:AppIdentity.name),

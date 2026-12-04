@@ -19,6 +19,7 @@ void main(){
     expect(allowed(AdPlacement.homeFooter,height:400),false);
     expect(allowed(AdPlacement.homeFooter,review:true),false);
     expect(allowed(AdPlacement.homeFooter,fg:false),false);
+    expect(allowed(AdPlacement.homeFooter,games:2),false);
     expect(allowed(AdPlacement.resultFooter,games:2),false);
     expect(allowed(AdPlacement.resultFooter),true);
   });
