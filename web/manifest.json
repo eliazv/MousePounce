@@ -1,12 +1,12 @@
 {
-  "name": "slapcards",
-  "short_name": "slapcards",
+  "name": "SlapCards — Straccia Camicia",
+  "short_name": "SlapCards",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0175C2",
-  "theme_color": "#0175C2",
-  "description": "Card game of slapping pairs",
-  "orientation": "portrait-primary",
+  "background_color": "#192B37",
+  "theme_color": "#192B37",
+  "description": "A local reflex card game against the CPU or a friend.",
+  "orientation": "any",
   "prefer_related_applications": false,
   "icons": [
     {

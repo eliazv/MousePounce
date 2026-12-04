@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = slapcards
+PRODUCT_NAME = SlapCards
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = com.eliazavatta.slapcards
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2020 com.dozingcatsoftware. All rights reserved.
+PRODUCT_COPYRIGHT = SlapCards contributors; based on Egyptian Mouse Pounce (GPLv3).

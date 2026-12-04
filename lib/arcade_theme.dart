@@ -64,7 +64,7 @@ class _ArcadeButtonState extends State<ArcadeButton> {
         padding: const EdgeInsets.only(bottom: 5),
         decoration: BoxDecoration(color: Color.lerp(color, Colors.black, .32),
           borderRadius: BorderRadius.circular(17)),
-        child: AnimatedSlide(offset: pressed && active ? const Offset(0,.065) : Offset.zero,
+        child: AnimatedSlide(curve: Curves.easeOutCubic, offset: pressed && active ? const Offset(0,.065) : Offset.zero,
           duration:duration,child:AnimatedScale(scale: pressed && active ? .98 : 1,
           duration: duration,
           child: Material(color: color, borderRadius: BorderRadius.circular(16),
@@ -97,12 +97,11 @@ class GamePanel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(color: Arcade.surface,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Colors.white10)),
-    child: child,
+  Widget build(BuildContext context) => Material(
+    color: Arcade.surface,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.white10)),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(padding: padding, child: child),
   );
 }
 
@@ -183,8 +182,8 @@ class ArcadeCat extends StatelessWidget {
           final lift = mood == CatMood.happy ? -7 * wave : mood == CatMood.alert ? -3 * wave : 0.0;
           final turn = mood == CatMood.upset ? math.sin(t*math.pi*4)*.06*(1-t) : 0.0;
           return Transform.translate(offset: Offset(0,lift), child:
-            Transform.rotate(angle: turn, child: CustomPaint(
-              size: Size(size, size), painter: _CatPainter(mood, variant, wave))));
+            Transform.rotate(angle: turn, child: RepaintBoundary(child: CustomPaint(
+              size: Size(size, size), painter: _CatPainter(mood, variant, wave)))));
         },
       ),
     );

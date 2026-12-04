@@ -148,9 +148,9 @@ class _Table extends StatelessWidget {
   Widget build(BuildContext context) {
     final game=match.game;
     final reduced=MediaQuery.disableAnimationsOf(context);
-    final duration=Duration(milliseconds:reduced?0:200);
-    final realCards=game.pileCards.skip(game.numPenaltyCardsInPile).toList();
-    final visible=realCards.skip(math.max(0,realCards.length-4)).toList();
+    final duration=Duration(milliseconds:reduced?0:220);
+    final start=math.max(game.numPenaltyCardsInPile,game.pileCards.length-4);
+    final visible=game.pileCards.sublist(start);
     final collecting=match.phase==MatchPhase.collecting;
     final penalty=match.phase==MatchPhase.penalty;
     final challenge=game.numChallengeChances;
@@ -192,10 +192,10 @@ class _Table extends StatelessWidget {
                   Icon(Icons.style_outlined,size:math.min(52.0,c.maxHeight*.30),color:Colors.white24),
                   Text(tr(context,'Piatto vuoto','Empty pile'),style:const TextStyle(color:Arcade.muted,fontSize:12)),
                 ]))
-              else AnimatedSlide(duration:duration,curve:Curves.easeIn,
+              else AnimatedSlide(duration:duration,curve:Curves.easeInCubic,
                 offset:collecting&&!reduced
                   ? Offset(wide?(match.awardedPlayer==0?-1:1):0,wide?0:(match.awardedPlayer==0?1:-1)):Offset.zero,
-                child:AnimatedOpacity(duration:duration,opacity:collecting&&!reduced?0:1,
+                child:AnimatedOpacity(duration:duration,curve:Curves.easeInQuad,opacity:collecting&&!reduced?0:1,
                   child:TweenAnimationBuilder<double>(
                     key:ValueKey(penalty?'penalty-${match.eventId}':'pile'),
                     tween:Tween(begin:0,end:1),
@@ -253,13 +253,14 @@ class _RevealCard extends StatelessWidget {
   final bool wide,reduced;
   @override
   Widget build(BuildContext context)=>TweenAnimationBuilder<double>(
-    tween:Tween(begin:0,end:1),duration:const Duration(milliseconds:180),curve:Curves.easeOutCubic,
+    tween:Tween(begin:0,end:1),duration:Duration(milliseconds:reduced?0:160),curve:Curves.linear,
     builder:(_,t,__) {
-      final displacement=reduced?0.0:(1-t)*48*(actor==0?1:-1);
+      final eased=Curves.easeOutCubic.transform(t);
+      final displacement=reduced?0.0:(1-eased)*64*(actor==0?1:-1);
       return Transform.translate(offset:wide?Offset(-displacement,0):Offset(0,displacement),
         child:Transform(alignment:Alignment.center,
-          transform:Matrix4.identity()..setEntry(3,2,.002)..rotateY(reduced?0.0:(1-t)*math.pi*.55),
-          child:ArcadeCard(card:card,back:true)));
+          transform:Matrix4.identity()..setEntry(3,2,.002)..rotateY(reduced?0.0:(1-eased)*math.pi*.48),
+          child:RepaintBoundary(child:ArcadeCard(card:card,back:true))));
     });
 }
 class _Impact extends StatelessWidget {

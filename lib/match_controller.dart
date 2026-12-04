@@ -218,7 +218,8 @@ class MatchController extends ChangeNotifier {
     reason = game.slapReason();
     correct[player]++;
     final ms = _reactionClock.elapsedMilliseconds;
-    if (bestMs[player] == null || ms < bestMs[player]!) bestMs[player] = ms;
+    // Ignore implausible zero/anticipatory taps in records, not in gameplay.
+    if (ms >= 80 && (bestMs[player] == null || ms < bestMs[player]!)) bestMs[player] = ms;
     _collect(player, MatchEvent.slap);
   }
   void _reject(int player) {

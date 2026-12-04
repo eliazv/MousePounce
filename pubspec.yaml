@@ -1,5 +1,5 @@
 name: slapcards
-description: Card game where players slap pairs
+description: SlapCards — a local reflex card game with cat opponents.
 
 # The following line prevents the package from being accidentally published to
 # pub.dev using `pub publish`. This is preferred for private packages.
@@ -18,7 +18,8 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+2
 
 environment:
-  sdk: ">=3.0.0"
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:
@@ -32,6 +33,8 @@ dependencies:
   shared_preferences: ^2.0.4
   url_launcher: ^6.0.2
   just_audio: ^0.9.28
+  in_app_review: ^2.0.12
+  package_info_plus: ^8.3.1
 
 dev_dependencies:
   flutter_test:
