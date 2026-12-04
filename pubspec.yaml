@@ -19,27 +19,26 @@ version: 1.0.0+2
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
-  flutter: ">=3.41.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
+  material_ui: ^1.12.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.2
   shared_preferences: ^2.0.4
   url_launcher: ^6.0.2
-  just_audio: ^0.9.28
+  just_audio: ^0.10.6
   in_app_review: ^2.0.12
-  package_info_plus: ^8.3.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_launcher_icons: ^0.10.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -87,7 +86,7 @@ flutter:
   # see https://flutter.dev/custom-fonts/#from-packages
 
 # Configuration per generare le icone dell'app usando `flutter_launcher_icons`.
-flutter_icons:
+flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/logo/applogo.png

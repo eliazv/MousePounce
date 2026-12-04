@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'arcade_theme.dart';
 import 'game.dart';
@@ -171,7 +171,7 @@ class _Table extends StatelessWidget {
       decoration:BoxDecoration(
         gradient:const RadialGradient(radius:1.2,colors:[Arcade.felt,Arcade.deepFelt]),
         borderRadius:BorderRadius.circular(28),
-        border:Border.all(color:Arcade.gold.withOpacity(.55),width:2)),
+        border:Border.all(color:Arcade.gold.withValues(alpha: .55),width:2)),
       child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(9,8,9,3),
           child:Semantics(liveRegion:true,child:AnimatedSwitcher(duration:duration,

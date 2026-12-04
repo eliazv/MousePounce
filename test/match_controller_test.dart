@@ -1,6 +1,5 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
 import 'package:slapcards/game.dart';
 import 'package:slapcards/match_controller.dart';
 

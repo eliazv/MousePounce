@@ -1,10 +1,10 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum AdPlacement { homeFooter, resultFooter }
 
 /// An adapter owns consent, loading, labeling and disposal. A null adapter or
-/// unloaded banner consumes no layout space. The base app has no ad SDK.
+/// unloaded banner consumes no layout space. The base app has no AdMob SDK.
 abstract class AdPlacementProvider {
   Widget? banner(BuildContext context,AdPlacement placement);
   Widget privacyOptions(BuildContext context)=>const SizedBox.shrink();

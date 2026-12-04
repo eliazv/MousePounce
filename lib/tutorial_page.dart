@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'arcade_theme.dart';
 import 'game.dart';
 import 'match_controller.dart';

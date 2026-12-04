@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -29,6 +28,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context)=>MaterialApp(
     title:AppIdentity.name,debugShowCheckedModeBanner:false,
     theme:Arcade.theme,
+    builder:(context,child)=>MaterialUiCompatibilityBridge(child:child??const SizedBox.shrink()),
     localizationsDelegates:GlobalMaterialLocalizations.delegates,
     supportedLocales:const [Locale('it'),Locale('en')],
     home:SlapCardsHome(enableAudio:enableAudio,enableReviews:enableReviews,adProvider:adProvider),

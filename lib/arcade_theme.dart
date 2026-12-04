@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'game.dart';
 import 'match_controller.dart';
 
@@ -212,14 +212,14 @@ class _CatPainter extends CustomPainter {
     path(Path()..moveTo(77,25)..lineTo(77,13)..lineTo(64,25)..close(),const Color(0xffdf817d));
     oval(const Rect.fromLTWH(11,20,78,56),fur);
     if (variant == 1) {
-      oval(const Rect.fromLTWH(12,31,20,30),dark.withOpacity(.22));
-      oval(const Rect.fromLTWH(68,31,20,30),dark.withOpacity(.22));
+      oval(const Rect.fromLTWH(12,31,20,30),dark.withValues(alpha: .22));
+      oval(const Rect.fromLTWH(68,31,20,30),dark.withValues(alpha: .22));
     } else if (variant == 2) {
-      path(Path()..moveTo(28,27)..quadraticBezierTo(49,12,65,28)..quadraticBezierTo(62,37,48,42)..close(),Arcade.cream.withOpacity(.8));
+      path(Path()..moveTo(28,27)..quadraticBezierTo(49,12,65,28)..quadraticBezierTo(62,37,48,42)..close(),Arcade.cream.withValues(alpha: .8));
     }
     if (variant == 0 || variant == 3) {
       for (final x in [39.0,50.0,61.0]) {
-        path(Path()..moveTo(x-3,21)..lineTo(x,32)..lineTo(x+3,21)..close(),dark.withOpacity(.28));
+        path(Path()..moveTo(x-3,21)..lineTo(x,32)..lineTo(x+3,21)..close(),dark.withValues(alpha: .28));
       }
     }
     oval(const Rect.fromLTWH(34,49,32,22),Arcade.cream);
