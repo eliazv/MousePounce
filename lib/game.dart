@@ -101,6 +101,8 @@ enum RuleVariation {
 }
 
 // Penalty options for incorrect slaps.
+enum SlapReason { pair, sandwich, sameSuit, run, sumTen, marriage, divorce }
+
 enum BadSlapPenaltyType {
   none,
   // A card is put on the bottom of the pile.
@@ -189,6 +191,8 @@ class Game {
 
   bool canPlayCard(final int playerIndex) {
     return this.gameWinner() == null &&
+        playerIndex >= 0 && playerIndex < numPlayers &&
+        playerCards[playerIndex].isNotEmpty &&
         this.currentPlayerIndex == playerIndex &&
         this.challengeChanceWinner == null;
   }
@@ -224,19 +228,32 @@ class Game {
         _moveToNextPlayer();
       }
     }
+    _resolveExhaustedHands();
     for (var i = 0; i < slapTimeoutCardsRemaining.length; i++) {
       int n = slapTimeoutCardsRemaining[i];
       slapTimeoutCardsRemaining[i] = max(0, n - 1);
     }
   }
 
+  // A full pile must still be claimable, even when neither hand can play.
+  void _resolveExhaustedHands() {
+    if (pileCards.isEmpty) return;
+    if (playerCards.every((hand) => hand.isEmpty)) {
+      challengeChanceWinner ??= challengeChanceOwner ?? pileCards.last.playedBy;
+    } else if (playerCards[currentPlayerIndex].isEmpty) {
+      _moveToNextPlayer();
+    }
+  }
+
   PileCard? addPenaltyCard(final int playerIndex) {
+    if (playerIndex < 0 || playerIndex >= numPlayers) return null;
     var hand = playerCards[playerIndex];
     if (hand.isNotEmpty) {
       var card = hand.removeAt(0);
       var pc = PileCard(card, playerIndex, rng);
       pileCards.insert(0, pc);
       numPenaltyCardsInPile += 1;
+      _resolveExhaustedHands();
       return pc;
     }
     return null;
@@ -252,25 +269,27 @@ class Game {
     challengeChanceWinner = null;
   }
 
-  bool canSlapPile() {
+  bool canSlapPile() => slapReason() != null;
+
+  SlapReason? slapReason() {
     // Penalty cards are ignored when determining whether a slap is possible.
     final nc = pileCards.length - numPenaltyCardsInPile;
 
     final cardFromTop = (int n) => pileCards[pileCards.length - 1 - n].card;
 
     if (nc >= 2 && cardFromTop(0).rank == cardFromTop(1).rank) {
-      return true;
+      return SlapReason.pair;
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_sandwich) && nc >= 3 &&
         cardFromTop(0).rank == cardFromTop(2).rank) {
-      return true;
+      return SlapReason.sandwich;
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_same_suit_of_4) && nc >= 4) {
       Suit topSuit = cardFromTop(0).suit;
       if (cardFromTop(1).suit == topSuit &&
           cardFromTop(2).suit == topSuit &&
           cardFromTop(3).suit == topSuit) {
-        return true;
+        return SlapReason.sameSuit;
       }
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_run_of_3) && nc >= 3) {
@@ -279,34 +298,34 @@ class Game {
       final r2 = cardFromTop(1).rank.index;
       final r3 = cardFromTop(2).rank.index;
       if ((r2 == (r1 + 1) % numRanks) && r3 == (r1 + 2) % numRanks) {
-        return true;
+        return SlapReason.run;
       }
       if ((r2 == (r3 + 1) % numRanks) && r1 == (r3 + 2) % numRanks) {
-        return true;
+        return SlapReason.run;
       }
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_add_to_10) && nc >= 2) {
       final r1 = cardFromTop(0).rank.numericValue;
       final r2 = cardFromTop(1).rank.numericValue;
       if (r1 + r2 == 10) {
-        return true;
+        return SlapReason.sumTen;
       }
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_marriage) && nc >= 2) {
       final r1 = cardFromTop(0).rank;
       final r2 = cardFromTop(1).rank;
       if ((r1 == Rank.king && r2 == Rank.queen) || (r1 == Rank.queen && r2 == Rank.king)) {
-        return true;
+        return SlapReason.marriage;
       }
     }
     if (rules.isVariationEnabled(RuleVariation.slap_on_divorce) && nc >= 3) {
       final r1 = cardFromTop(0).rank;
       final r3 = cardFromTop(2).rank;
       if ((r1 == Rank.king && r3 == Rank.queen) || (r1 == Rank.queen && r3 == Rank.king)) {
-        return true;
+        return SlapReason.divorce;
       }
     }
-    return false;
+    return null;
   }
 
   bool isPlayerAllowedToSlap(final int playerIndex) {
