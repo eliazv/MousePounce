@@ -1,8 +1,19 @@
 name: Native build checks
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/slapcards-arcade-redesign
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/native-checks.yml'
 permissions:
   contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-latest

@@ -36,6 +36,7 @@ class _AdsBootstrapState extends State<_AdsBootstrap> {
 class GoogleBannerProvider extends ChangeNotifier implements AdPlacementProvider {
   bool _ready=false,_privacyRequired=false,_disposed=false;
   int _revision=0;
+  Future<InitializationStatus>? _initialization;
   bool get supported=>!kIsWeb&&(defaultTargetPlatform==TargetPlatform.android||
     defaultTargetPlatform==TargetPlatform.iOS);
   bool get _enabled=>supported&&(kDebugMode||const bool.fromEnvironment('SLAPCARDS_ADS'));
@@ -75,7 +76,8 @@ class GoogleBannerProvider extends ChangeNotifier implements AdPlacementProvider
       _privacyRequired=await ConsentInformation.instance.getPrivacyOptionsRequirementStatus()==
         PrivacyOptionsRequirementStatus.required;
       if(await ConsentInformation.instance.canRequestAds()&&!_disposed){
-        await MobileAds.instance.initialize().timeout(const Duration(seconds:8));
+        _initialization??=MobileAds.instance.initialize();
+        await _initialization!.timeout(const Duration(seconds:8));
         if(!_disposed)_ready=true;
       }
     }catch(_){_ready=false;}
