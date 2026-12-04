@@ -16,6 +16,31 @@ List<PlayingCard> cards(String cardStr) {
 }
 
 void main() {
+  test('last cards in the pile resolve without attempting to play empty hands', () {
+    final game = Game();
+    game.playerCards = [cards('2C'), cards('3D')];
+    game.playCard(); game.playCard();
+    expect(game.canPlayCard(0), false);
+    expect(game.canPlayCard(1), false);
+    expect(game.challengeChanceWinner, 1);
+    game.movePileToPlayer(1);
+    expect(game.gameWinner(), 1);
+    expect(game.playerCards[1].length, 2);
+  });
+  test('penalty card does not leave turn on empty hand', () {
+    final game = Game();
+    game.playerCards = [cards('2C'), cards('3D 4H')];
+    game.addPenaltyCard(0);
+    expect(game.currentPlayerIndex, 1);
+    expect(game.canPlayCard(0), false);
+    expect(game.canPlayCard(1), true);
+  });
+  test('slap reason reports matching ranks', () {
+    final game = Game();
+    game.playerCards = [cards('2C 3C'), cards('2D 4D')];
+    game.playCard(); game.playCard();
+    expect(game.slapReason(), SlapReason.pair);
+  });
   test('Game should be initialized', () {
     final game = Game();
 
@@ -189,7 +214,7 @@ void main() {
     final game = Game();
     game.rules.setVariationEnabled(RuleVariation.slap_on_add_to_10, true);
     game.playerCards = [
-      cards('TS 6S AH 5S 3S 2H'),
+      cards('TS 4S AH 5S 3S 2H'),
       cards('6D TD 9C 2C 8S KS'),
     ];
 

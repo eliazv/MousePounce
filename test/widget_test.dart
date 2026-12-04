@@ -1,21 +1,31 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility that Flutter provides. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:slapcards/main.dart';
 
 void main() {
-  testWidgets('Main menu smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(MyApp());
-
-    // Verify that buttons are shown in the main menu.
-    expect(find.byType(ElevatedButton), findsNWidgets(5));
+  testWidgets('home opens interactive tutorial and setup', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyApp(enableAudio:false));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-play')),findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-play')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tutorial-action')),findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tutorial-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue'),findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose difficulty'),findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Start match'),200);
+    await tester.tap(find.text('Start match'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('play-0')),findsOneWidget);
+    expect(find.byKey(const ValueKey('slap-0')),findsOneWidget);
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume'),findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

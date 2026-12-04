@@ -14,7 +14,7 @@ class MatchController extends ChangeNotifier {
     this.difficulty = Difficulty.normal, this.deckSize = 52,
     Game? initialGame})
       : random = random ?? Random(),
-        game = initialGame ?? Game(rules: rules) {
+        game = initialGame ?? Game(rules: rules, rng: random == null ? Random() : Random(random.nextInt(1<<31))) {
     if (initialGame == null && deckSize == 26) _dealShortGame();
   }
 
@@ -40,8 +40,7 @@ class MatchController extends ChangeNotifier {
   bool paused = false;
   bool _disposed = false;
   int _generation = 0;
-  int _penaltyRevision = -1;
-  int _penaltyPlayer = -1;
+  final _penaltyRevisions = [-1, -1];
   Timer? _timer;
   VoidCallback? _pending;
   Duration _remaining = Duration.zero;
@@ -61,7 +60,7 @@ class MatchController extends ChangeNotifier {
       (phase == MatchPhase.ready || phase == MatchPhase.reacting) &&
       game.pileCards.length > game.numPenaltyCardsInPile &&
       game.isPlayerAllowedToSlap(player);
-  void start() { if (!paused && !isEnded) { elapsed.start(); _schedulePlay(); } }
+  void start() { if (!paused && !isEnded && !_disposed && !elapsed.isRunning) { elapsed.start(); _schedulePlay(); } }
   void _dealShortGame() {
     final deck = [...standardDeckCards]..shuffle(random);
     final short = deck.take(26).toList();
@@ -232,10 +231,9 @@ class MatchController extends ChangeNotifier {
     switch (lastPenalty!) {
       case BadSlapPenaltyType.penalty_card:
         // At most one lost card per player and pile revision.
-        if (_penaltyRevision != revision || _penaltyPlayer != player) {
+        if (_penaltyRevisions[player] != revision) {
           penaltyApplied = game.addPenaltyCard(player) != null;
-          _penaltyRevision = revision;
-          _penaltyPlayer = player;
+          _penaltyRevisions[player] = revision;
         }
         break;
       case BadSlapPenaltyType.slap_timeout:

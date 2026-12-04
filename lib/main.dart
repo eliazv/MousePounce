@@ -64,8 +64,9 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
       music=p.getBool('music_enabled')??true;
       haptics=p.getBool('arcade.haptics')??true;
       learned=p.getBool('arcade.tutorial')??false;
-      difficulty=Difficulty.values.firstWhere((d)=>d.name==p.getString('arcade.difficulty')
-        || p.getString('ai_slap_speed')==(d==Difficulty.easy?'AISlapSpeed.slow':
+      final savedDifficulty=p.getString('arcade.difficulty');
+      difficulty=Difficulty.values.firstWhere((d)=>savedDifficulty!=null?d.name==savedDifficulty:
+        p.getString('ai_slap_speed')==(d==Difficulty.easy?'AISlapSpeed.slow':
           d==Difficulty.hard?'AISlapSpeed.fast':'AISlapSpeed.medium'),orElse:()=>Difficulty.normal);
       final saved=p.getString('arcade.preset');
       if(saved!=null){
@@ -264,7 +265,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
         icon:const Icon(Icons.school_outlined),label:Text(t('Come si gioca','How to play'))),
       TextButton(onPressed:(){settingsReturn=_Screen.home;_navigate(_Screen.rules);},
         child:Text(t('Regole e varianti','Rules & variants'))),
-    ])))));
+    ]))));
   Widget _setup()=>_page(local?t('Due giocatori','Two players'):t('Scegli difficoltà','Choose difficulty'),[
     if(!local) ...[
       for(final d in Difficulty.values) InkWell(borderRadius:BorderRadius.circular(20),
@@ -415,7 +416,7 @@ class _SlapCardsHomeState extends State<SlapCardsHome> with WidgetsBindingObserv
     final best=m.bestMs[m.local?m.winner!:0];
     final p=m.local?m.winner!:0;
     return _page('',[
-      Center(child:ArcadeCat(size:130,variant:variant,mood:won?CatMood.happy:CatMood.upset,eventId:m.eventId)),
+      Center(child:ArcadeCat(size:130,variant:variant,mood:m.local?CatMood.happy:won?CatMood.upset:CatMood.happy,eventId:m.eventId)),
       Center(child:Text(m.local?t('Vince il giocatore ${m.winner!+1}!','Player ${m.winner!+1} wins!'):
         won?t('Hai vinto!','You won!'):t('Hai perso!','You lost!'),
         style:Theme.of(context).textTheme.headlineLarge)),

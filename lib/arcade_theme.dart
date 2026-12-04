@@ -24,7 +24,6 @@ abstract class Arcade {
       titleLarge: TextStyle(fontWeight: FontWeight.w800),
       titleMedium: TextStyle(fontWeight: FontWeight.w700),
     ),
-    cardTheme: const CardThemeData(color: surface, margin: EdgeInsets.zero),
     dividerColor: const Color(0xff486063),
   );
 }
@@ -33,12 +32,12 @@ String tr(BuildContext context, String it, String en) =>
 
 class ArcadeButton extends StatefulWidget {
   const ArcadeButton({super.key, required this.label, required this.onPressed,
-    this.icon, this.color = Arcade.coral, this.compact = false});
+    this.icon, this.color = Arcade.coral, this.compact = false, this.immediate = false});
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final Color color;
-  final bool compact;
+  final bool compact, immediate;
   @override
   State<ArcadeButton> createState() => _ArcadeButtonState();
 }
@@ -51,8 +50,13 @@ class _ArcadeButtonState extends State<ArcadeButton> {
     final ink = color == Arcade.gold ? Arcade.bg : Arcade.cream;
     final duration = MediaQuery.disableAnimationsOf(context) ?
         Duration.zero : const Duration(milliseconds: 85);
-    return Listener(
-      onPointerDown: active ? (_) => setState(() => pressed = true) : null,
+    return Semantics(button:true, enabled:active,
+      onTap:widget.immediate ? widget.onPressed : null,
+      child: Listener(
+      onPointerDown: active ? (_) {
+        setState(() => pressed = true);
+        if(widget.immediate) widget.onPressed?.call();
+      } : null,
       onPointerUp: (_) => setState(() => pressed = false),
       onPointerCancel: (_) => setState(() => pressed = false),
       child: AnimatedContainer(
@@ -63,7 +67,7 @@ class _ArcadeButtonState extends State<ArcadeButton> {
         child: AnimatedScale(scale: pressed && active ? .98 : 1,
           duration: duration,
           child: Material(color: color, borderRadius: BorderRadius.circular(16),
-            child: InkWell(onTap: widget.onPressed,
+            child: InkWell(onTap: widget.immediate ? null : widget.onPressed,
               borderRadius: BorderRadius.circular(16),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: widget.compact ? 48 : 56),
@@ -83,7 +87,7 @@ class _ArcadeButtonState extends State<ArcadeButton> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -129,8 +133,12 @@ class ArcadeCard extends StatelessWidget {
               Stack(children: [
                 Positioned(top: w*.055, left: w*.075,
                   child: _Corner(rank: rankLabel(card.rank), suit: suitLabel(card.suit), ink: ink, size: w*.23)),
-                Center(child: Text(suitLabel(card.suit),
-                  style: TextStyle(fontSize: w*.55, color: ink, fontWeight: FontWeight.w700))),
+                Center(child: Column(mainAxisSize:MainAxisSize.min,children:[
+                  Text(rankLabel(card.rank), textScaler:TextScaler.noScaling,
+                    style:TextStyle(fontSize:w*.42,height:.95,color:ink,fontWeight:FontWeight.w900)),
+                  Text(suitLabel(card.suit),textScaler:TextScaler.noScaling,
+                    style:TextStyle(fontSize:w*.37,height:1,color:ink,fontWeight:FontWeight.w700)),
+                ])),
                 Positioned(bottom: w*.055, right: w*.075,
                   child: RotatedBox(quarterTurns: 2,
                     child: _Corner(rank: rankLabel(card.rank), suit: suitLabel(card.suit), ink: ink, size: w*.23))),
@@ -148,8 +156,8 @@ class _Corner extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-    Text(rank, style: TextStyle(color: ink, fontSize: size, height: 1, fontWeight: FontWeight.w900)),
-    Text(suit, style: TextStyle(color: ink, fontSize: size*.78, height: 1)),
+    Text(rank, textScaler:TextScaler.noScaling, style: TextStyle(color: ink, fontSize: size, height: 1, fontWeight: FontWeight.w900)),
+    Text(suit, textScaler:TextScaler.noScaling, style: TextStyle(color: ink, fontSize: size*.78, height: 1)),
   ]);
 }
 
@@ -220,7 +228,7 @@ class _CatPainter extends CustomPainter {
         oval(Rect.fromCenter(center:Offset(x-1.6,40),width:3,height:3),Colors.white);
         if(mood==CatMood.upset) {
           p..color=dark..strokeWidth=3..strokeCap=StrokeCap.round;
-          canvas.drawLine(Offset(x-6,34+(x<50?0:4)),Offset(x+6,34+(x<50?4:0)),p);
+          canvas.drawLine(Offset(x-6,34.0+(x<50?0.0:4.0)),Offset(x+6,34.0+(x<50?4.0:0.0)),p);
         }
       }
       oval(Rect.fromCenter(center:Offset(x+(x<50?-7:7),54),width:8,height:4),const Color(0xffd98679));

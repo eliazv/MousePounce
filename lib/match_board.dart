@@ -31,17 +31,17 @@ class MatchBoard extends StatelessWidget {
                 ? tr(context,'Due giocatori','Two players')
                 : difficultyLabel(context,match.difficulty),
                 textAlign:TextAlign.center, style:const TextStyle(fontWeight:FontWeight.w700))),
-              Text('${match.deckSize}  ',style:const TextStyle(color:Arcade.muted)),
+              Text('${match.deckSize}',style:const TextStyle(color:Arcade.muted)),
               const Icon(Icons.layers_outlined,size:18,color:Arcade.muted),
               const SizedBox(width:12),
             ])),
           Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(12,2,12,8),
             child: TickerMode(enabled:!match.paused,
               child: wide ? Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                SizedBox(width:math.min(180,c.maxWidth*.24),child:Center(child:p0)),
+                SizedBox(width:math.min(180.0,c.maxWidth*.24),child:Center(child:p0)),
                 const SizedBox(width:8),
                 Expanded(child:table), const SizedBox(width:8),
-                SizedBox(width:math.min(180,c.maxWidth*.24),child:Center(child:p1)),
+                SizedBox(width:math.min(180.0,c.maxWidth*.24),child:Center(child:p1)),
               ]) : Column(children:[
                 if(match.local) RotatedBox(quarterTurns:2,child:p1) else p1,
                 const SizedBox(height:8),
@@ -119,7 +119,7 @@ class _PlayerZone extends StatelessWidget {
                 icon:Icons.style_rounded,onPressed:match.canPlay(player)?()=>match.play(player):null)),
               const SizedBox(width:7),
               Expanded(child:ArcadeButton(key:ValueKey('slap-$player'),compact:true,
-                label:tr(context,'Schiaffa!','Slap!'),icon:Icons.pan_tool_alt_rounded,
+                immediate:true,label:tr(context,'Schiaffa!','Slap!'),icon:Icons.pan_tool_alt_rounded,
                 onPressed:match.canSlap(player)?()=>match.slap(player):null)),
             ])
           else ArcadeButton(key:const ValueKey('play-0'),compact:compact,
@@ -175,14 +175,14 @@ class _Table extends StatelessWidget {
             Container(width:8,height:8,margin:const EdgeInsets.symmetric(horizontal:3),
               decoration:BoxDecoration(shape:BoxShape.circle,color:i<challenge?Arcade.gold:Colors.white24)))),
         Expanded(child:LayoutBuilder(builder:(context,c) {
-          final width=math.min(104.0,math.min(c.maxHeight*.65,c.maxWidth/4.55));
-          return GestureDetector(
+          final width=math.max(1.0,math.min(104.0,math.min(c.maxHeight*.65,c.maxWidth/4.55)));
+          return Listener(
             behavior:HitTestBehavior.opaque,
-            onTap:!match.local&&match.canSlap(0)?()=>match.slap(0):null,
+            onPointerDown:!match.local&&match.canSlap(0)?(_)=>match.slap(0):null,
             child:Stack(alignment:Alignment.center,children:[
               if(visible.isEmpty)
                 Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
-                  Icon(Icons.style_outlined,size:math.min(52,c.maxHeight*.30),color:Colors.white24),
+                  Icon(Icons.style_outlined,size:math.min(52.0,c.maxHeight*.30),color:Colors.white24),
                   Text(tr(context,'Piatto vuoto','Empty pile'),style:const TextStyle(color:Arcade.muted,fontSize:12)),
                 ]))
               else AnimatedSlide(duration:duration,curve:Curves.easeIn,
@@ -199,9 +199,9 @@ class _Table extends StatelessWidget {
                       for(int i=0;i<visible.length;i++)
                         Padding(padding:EdgeInsets.symmetric(horizontal:width*.025),
                           child:SizedBox(width:width,child:
-                            i==visible.length-1 && match.phase==MatchPhase.revealing && !reduced
+                            i==visible.length-1 && match.phase==MatchPhase.revealing
                               ? _RevealCard(key:ValueKey(match.revision),card:visible[i].card,
-                                  actor:visible[i].playedBy,wide:wide)
+                                  actor:visible[i].playedBy,wide:wide,reduced:reduced)
                               : ArcadeCard(card:visible[i].card))),
                     ])),
                 )),
@@ -223,7 +223,7 @@ class _Table extends StatelessWidget {
         if(!match.local)
           Padding(padding:const EdgeInsets.fromLTRB(12,7,12,10),
             child:ArcadeButton(key:const ValueKey('slap-0'),label:tr(context,'SCHIAFFA!','SLAP!'),
-              compact:true,icon:Icons.pan_tool_alt_rounded,onPressed:match.canSlap(0)?()=>match.slap(0):null))
+              compact:true,immediate:true,icon:Icons.pan_tool_alt_rounded,onPressed:match.canSlap(0)?()=>match.slap(0):null))
         else const SizedBox(height:9),
       ]),
     );
@@ -240,19 +240,19 @@ class _Table extends StatelessWidget {
 }
 
 class _RevealCard extends StatelessWidget {
-  const _RevealCard({super.key,required this.card,required this.actor,required this.wide});
+  const _RevealCard({super.key,required this.card,required this.actor,required this.wide,required this.reduced});
   final PlayingCard card;
   final int actor;
-  final bool wide;
+  final bool wide,reduced;
   @override
   Widget build(BuildContext context)=>TweenAnimationBuilder<double>(
     tween:Tween(begin:0,end:1),duration:const Duration(milliseconds:180),curve:Curves.easeOutCubic,
     builder:(_,t,__) {
-      final displacement=(1-t)*48*(actor==0?1:-1);
+      final displacement=reduced?0.0:(1-t)*48*(actor==0?1:-1);
       return Transform.translate(offset:wide?Offset(-displacement,0):Offset(0,displacement),
         child:Transform(alignment:Alignment.center,
-          transform:Matrix4.identity()..setEntry(3,2,.002)..rotateY((1-t)*math.pi*.92),
-          child:ArcadeCard(card:card,back:t<.48)));
+          transform:Matrix4.identity()..setEntry(3,2,.002)..rotateY(reduced?0.0:(1-t)*math.pi*.55),
+          child:ArcadeCard(card:card,back:true)));
     });
 }
 class _Impact extends StatelessWidget {
